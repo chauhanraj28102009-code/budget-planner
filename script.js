@@ -182,11 +182,23 @@ function resolvePlan(input) {
 
 // Data for the downloadable plan image. Pure function (no DOM) so it
 // can be unit-tested in Node. Returns null when income is not entered.
-// Uses the user's own needs/wants when entered (see resolvePlan).
-function buildPlanData(input, date) {
+// kind "suggested": always the suggested income pattern, ignoring any
+// needs/wants the user wrote. kind "user": the user's own needs/wants
+// plan — returns null unless BOTH needs and wants are written.
+// No kind: previous behaviour (resolvePlan).
+function buildPlanData(input, date, kind) {
   const income = Math.max(0, Number(input && input.income) || 0);
   if (income <= 0) return null;
-  const plan = resolvePlan(input);
+  let plan;
+  if (kind === "suggested") {
+    plan = { ...incomeSuggestion({ income }), mode: "suggested",
+             needsEntered: false, wantsEntered: false, overspend: 0 };
+  } else if (kind === "user") {
+    if (!(input && input.needsEntered && input.wantsEntered)) return null;
+    plan = resolvePlan(input);
+  } else {
+    plan = resolvePlan(input);
+  }
   const d = date instanceof Date ? date : new Date();
   return {
     income,
@@ -199,6 +211,9 @@ function buildPlanData(input, date) {
     needsEntered: plan.needsEntered,
     wantsEntered: plan.wantsEntered,
     mode: plan.mode,
+    planTitle: kind === "suggested" ? "Suggested Plan"
+      : kind === "user" ? "My Needs/Wants Plan"
+      : "My Monthly Money Plan",
     overspend: plan.overspend,
     dateText: d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
     url: "chauhanraj28102009-code.github.io/budget-planner",
@@ -252,7 +267,7 @@ function drawPlanCanvas(data) {
 
   ctx.font = font(600, 36);
   ctx.fillStyle = "#b8c7ce";
-  ctx.fillText("My Monthly Money Plan", PAD, 188);
+  ctx.fillText(data.planTitle || "My Monthly Money Plan", PAD, 188);
   ctx.textAlign = "right";
   ctx.font = font(600, 32);
   ctx.fillText(data.dateText, W - PAD, 188);
@@ -344,9 +359,20 @@ function drawPlanCanvas(data) {
   return canvas;
 }
 
-function downloadPlan() {
-  const data = buildPlanData(readInputs());
+function downloadPlan(kind) {
+  const input = readInputs();
   const msg = $("downloadMsg");
+  if (!(input.income > 0)) {
+    msg.textContent = "Write your income first, then download your plan. 🙂";
+    $("income").focus();
+    return;
+  }
+  if (kind === "user" && !(input.needsEntered && input.wantsEntered)) {
+    msg.textContent = "Write your need and want first, then download your needs/wants plan. 🙂";
+    $(input.needsEntered ? "wants" : "needs").focus();
+    return;
+  }
+  const data = buildPlanData(input, undefined, kind);
   if (!data) {
     msg.textContent = "Write your income first, then download your plan. 🙂";
     $("income").focus();
@@ -357,7 +383,7 @@ function downloadPlan() {
   const save = (href) => {
     const a = document.createElement("a");
     a.href = href;
-    a.download = "my-budget-plan.png";
+    a.download = kind === "suggested" ? "suggested-budget-plan.png" : "my-budget-plan.png";
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -431,6 +457,10 @@ function render() {
     }
     $("recNote").textContent = notes.join(" ");
     if ($("downloadMsg").textContent.startsWith("Write your income")) {
+      $("downloadMsg").textContent = "";
+    }
+    if (needsEntered && wantsEntered &&
+        $("downloadMsg").textContent.startsWith("Write your need")) {
       $("downloadMsg").textContent = "";
     }
   }
@@ -571,7 +601,8 @@ if (typeof document !== "undefined") {
     render();
   });
 
-  $("downloadPlanBtn").addEventListener("click", downloadPlan);
+  $("downloadSuggestedBtn").addEventListener("click", () => downloadPlan("suggested"));
+  $("downloadPlanBtn").addEventListener("click", () => downloadPlan("user"));
 
   render();
 }

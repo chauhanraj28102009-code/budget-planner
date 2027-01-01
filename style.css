@@ -157,10 +157,18 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin-bottom: 8
 .rec-invest .rec-amount { color: var(--accent); }
 .rec-percent { font-weight: 700; margin: 8px 0; }
 .rec-detail { color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+.download-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 20px;
+}
+@media (max-width: 640px) {
+  .download-btns { grid-template-columns: 1fr; }
+}
 .download-btn {
   display: block;
   width: 100%;
-  margin-top: 20px;
   padding: 16px 20px;
   border: none;
   border-radius: 14px;
@@ -172,6 +180,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin-bottom: 8
   box-shadow: 0 8px 24px rgba(44, 156, 219, 0.35);
   transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
 }
+.download-btn-user { background: linear-gradient(90deg, #27ae60, var(--accent)); }
 .download-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .download-btn:active { transform: translateY(0); }
 .download-msg { color: var(--save); font-weight: 600; line-height: 1.55; margin-top: 12px; text-align: center; }
