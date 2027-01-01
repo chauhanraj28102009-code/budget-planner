@@ -106,6 +106,32 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin-bottom: 8
 
 .results { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 
+.recommendation-card {
+  border: 2px solid var(--accent);
+  background: linear-gradient(150deg, rgba(44, 156, 219, 0.18), rgba(39, 174, 96, 0.10));
+  box-shadow: 0 8px 30px rgba(44, 156, 219, 0.18);
+}
+.recommendation-card h2 { margin-bottom: 8px; }
+.rec-bracket { color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+.rec-summary {
+  line-height: 1.65;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.rec-summary b { color: #fff; }
+.rec-steps { list-style: none; display: flex; flex-direction: column; gap: 10px; line-height: 1.55; }
+.rec-steps li { padding-left: 26px; position: relative; }
+.rec-steps li::before {
+  content: "➜";
+  color: var(--accent);
+  font-weight: 700;
+  position: absolute;
+  left: 0;
+}
+
 .chart-card h2 { margin-bottom: 16px; }
 .chart-wrap { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
 #donut { width: 210px; height: 210px; flex-shrink: 0; }
