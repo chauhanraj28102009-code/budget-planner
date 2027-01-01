@@ -166,9 +166,12 @@ function render() {
     $("chatBot1").textContent = "Tell me your income, I will make your plan.";
     $("chatBot2").style.display = "none";
     $("chatBot3").style.display = "none";
-    $("recExpenseAmount").textContent = "—";
-    $("recEmergencyAmount").textContent = "—";
-    $("recInvestAmount").textContent = "—";
+    $("recExpenseAmount").textContent = "₹0";
+    $("recEmergencyAmount").textContent = "₹0";
+    $("recInvestAmount").textContent = "₹0";
+    $("recExpensePercent").textContent = "0% of income";
+    $("recEmergencyPercent").textContent = "0% of income";
+    $("recInvestPercent").textContent = "0% of income";
     $("recExpenseDetail").textContent = "Needs + wants";
     $("recNote").textContent = "";
   } else {
@@ -247,8 +250,10 @@ function render() {
   $("savingsDetail").textContent =
     `${saveRate}% of income · Suggested saving: ${fmt(plan.saveTarget)}`;
   $("savingsAdvice").textContent =
-    plan.savePool <= 0
-      ? "Nothing is left to save right now. First bring expenses below income, even by ₹500 — then start."
+    income <= 0
+      ? "Write your income first, then your saving plan will show here."
+      : plan.savePool <= 0
+      ? "Nothing is left to save right now. First bring expenses below income, then start saving."
       : `Pay yourself first: move ${fmt(plan.savePool)} to savings/investments on salary day, before spending. In 1 year that is ${fmt(plan.savePool * 12)} (before any returns).`;
 
   // Emergency fund card

@@ -32,18 +32,18 @@
 
     <label for="income">Monthly Income (₹)</label>
     <input type="range" id="incomeRange" min="0" max="200000" step="500" value="0">
-    <input type="number" id="income" min="0" step="500" placeholder="Write your income (₹)">
+    <input type="number" id="income" min="0" step="500" placeholder="Write your income">
 
     <label for="needs">Monthly Needs — rent, food, bills, travel (₹)</label>
     <input type="range" id="needsRange" min="0" max="100000" step="500" value="0">
-    <input type="number" id="needs" min="0" step="500" placeholder="Write your needs (₹)">
+    <input type="number" id="needs" min="0" step="500" placeholder="Write your need">
 
     <label for="wants">Monthly Wants — eating out, shopping, fun (₹)</label>
     <input type="range" id="wantsRange" min="0" max="100000" step="500" value="0">
-    <input type="number" id="wants" min="0" step="500" placeholder="Write your wants (₹)">
+    <input type="number" id="wants" min="0" step="500" placeholder="Write your want">
 
     <label for="savings">Current Savings (₹)</label>
-    <input type="number" id="savings" min="0" step="1000" placeholder="Write your current savings (₹)">
+    <input type="number" id="savings" min="0" step="1000" placeholder="0">
 
     <label for="emergencyMonths">Emergency Fund Target</label>
     <select id="emergencyMonths">
@@ -61,9 +61,9 @@
     </div>
 
     <label for="goal">Your Goal (optional)</label>
-    <input type="text" id="goal" placeholder="e.g. New laptop, bike, course fees">
+    <input type="text" id="goal" placeholder="Write your goal">
     <label for="goalAmount">Goal Amount (₹, optional)</label>
-    <input type="number" id="goalAmount" min="0" step="1000" placeholder="e.g. 50000">
+    <input type="number" id="goalAmount" min="0" step="1000" placeholder="0">
 
     <p class="hint">First write your income — you will get the recommendation. Then, if you want, write your own needs and wants.</p>
   </section>
@@ -81,20 +81,20 @@
       <div class="rec-grid">
         <article class="rec-box rec-expense">
           <h3>💸 Expense</h3>
-          <p class="rec-amount" id="recExpenseAmount">—</p>
-          <p class="rec-percent" id="recExpensePercent">58% of income</p>
+          <p class="rec-amount" id="recExpenseAmount">₹0</p>
+          <p class="rec-percent" id="recExpensePercent">0% of income</p>
           <p class="rec-detail" id="recExpenseDetail">Needs + wants</p>
         </article>
         <article class="rec-box rec-emergency">
           <h3>🛟 Emergency Fund</h3>
-          <p class="rec-amount" id="recEmergencyAmount">—</p>
-          <p class="rec-percent" id="recEmergencyPercent">33% of income</p>
+          <p class="rec-amount" id="recEmergencyAmount">₹0</p>
+          <p class="rec-percent" id="recEmergencyPercent">0% of income</p>
           <p class="rec-detail">From saving, keep this safe for bad days.</p>
         </article>
         <article class="rec-box rec-invest">
           <h3>📈 Invest</h3>
-          <p class="rec-amount" id="recInvestAmount">—</p>
-          <p class="rec-percent" id="recInvestPercent">8% of income</p>
+          <p class="rec-amount" id="recInvestAmount">₹0</p>
+          <p class="rec-percent" id="recInvestPercent">0% of income</p>
           <p class="rec-detail">From saving, invest every month for your future.</p>
         </article>
       </div>
@@ -113,21 +113,21 @@
     <div class="cards-grid">
       <article class="card result-card needs-card">
         <h3>🧾 Expenses</h3>
-        <p class="big" id="expensesAmount">—</p>
+        <p class="big" id="expensesAmount">₹0</p>
         <p class="sub" id="expensesDetail"></p>
         <p class="advice" id="expensesAdvice"></p>
       </article>
 
       <article class="card result-card save-card">
         <h3>🐷 Savings</h3>
-        <p class="big" id="savingsAmount">—</p>
+        <p class="big" id="savingsAmount">₹0</p>
         <p class="sub" id="savingsDetail"></p>
         <p class="advice" id="savingsAdvice"></p>
       </article>
 
       <article class="card result-card emergency-card">
         <h3>🛟 Emergency Fund</h3>
-        <p class="big" id="emergencyAmount">—</p>
+        <p class="big" id="emergencyAmount">₹0</p>
         <p class="sub" id="emergencyDetail"></p>
         <div class="progress"><div class="progress-bar" id="emergencyProgress"></div></div>
         <p class="advice" id="emergencyAdvice"></p>
@@ -135,7 +135,7 @@
 
       <article class="card result-card invest-card">
         <h3>📈 Investing</h3>
-        <p class="big" id="investAmount">—</p>
+        <p class="big" id="investAmount">₹0</p>
         <p class="sub" id="investDetail"></p>
         <ul class="split-list" id="investSplit"></ul>
         <p class="advice" id="investAdvice"></p>
