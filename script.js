@@ -151,25 +151,55 @@ function incomeSuggestion({ income }) {
   return { needs, wants, expense, saving, emergency, invest };
 }
 
+// Resolve the plan the user actually gets. If the user wrote their
+// own needs/wants, the plan is built from THOSE numbers, not the
+// suggested ones: expense = needs + wants, saving = income - expense,
+// emergency = 80% of saving, invest = 20% of saving.
+// If only one of needs/wants is written, that one is fixed and the
+// other keeps its suggested amount. If neither is written, the
+// suggested income pattern is used (6000 -> 3500/2500/2000/500).
+function resolvePlan(input) {
+  const income = Math.max(0, Number(input && input.income) || 0);
+  const sugg = incomeSuggestion({ income });
+  const needsEntered = !!(input && input.needsEntered);
+  const wantsEntered = !!(input && input.wantsEntered);
+  if (!needsEntered && !wantsEntered) {
+    return { ...sugg, mode: "suggested", needsEntered, wantsEntered, overspend: 0 };
+  }
+  const needs = needsEntered ? Math.max(0, Number(input.needs) || 0) : sugg.needs;
+  const wants = wantsEntered ? Math.max(0, Number(input.wants) || 0) : sugg.wants;
+  const expense = needs + wants;
+  const saving = Math.max(0, income - expense);
+  const emergency = Math.min(saving, round10(saving * 0.8));
+  const invest = saving - emergency;
+  return {
+    needs, wants, expense, saving, emergency, invest,
+    mode: needsEntered && wantsEntered ? "user" : "partial",
+    needsEntered, wantsEntered,
+    overspend: Math.max(0, expense - income),
+  };
+}
+
 // Data for the downloadable plan image. Pure function (no DOM) so it
 // can be unit-tested in Node. Returns null when income is not entered.
+// Uses the user's own needs/wants when entered (see resolvePlan).
 function buildPlanData(input, date) {
   const income = Math.max(0, Number(input && input.income) || 0);
   if (income <= 0) return null;
-  const s = incomeSuggestion({ income });
-  const needsEntered = !!(input && input.needsEntered);
-  const wantsEntered = !!(input && input.wantsEntered);
+  const plan = resolvePlan(input);
   const d = date instanceof Date ? date : new Date();
   return {
     income,
-    expense: s.expense,
-    saving: s.saving,
-    emergency: s.emergency,
-    invest: s.invest,
-    needs: needsEntered ? Math.max(0, Number(input.needs) || 0) : s.needs,
-    wants: wantsEntered ? Math.max(0, Number(input.wants) || 0) : s.wants,
-    needsEntered,
-    wantsEntered,
+    expense: plan.expense,
+    saving: plan.saving,
+    emergency: plan.emergency,
+    invest: plan.invest,
+    needs: plan.needs,
+    wants: plan.wants,
+    needsEntered: plan.needsEntered,
+    wantsEntered: plan.wantsEntered,
+    mode: plan.mode,
+    overspend: plan.overspend,
     dateText: d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
     url: "chauhanraj28102009-code.github.io/budget-planner",
   };
@@ -248,7 +278,7 @@ function drawPlanCanvas(data) {
     { label: "Expense", amount: data.expense, color: "#f2994a",
       sub: `Needs ${fmt(data.needs)}  ·  Wants ${fmt(data.wants)}` },
     { label: "Saving", amount: data.saving, color: "#f2c94c",
-      sub: "Emergency + investment" },
+      sub: data.overspend > 0 ? `Expense is ${fmt(data.overspend)} more than income` : "Emergency + investment" },
     { label: "Emergency Fund", amount: data.emergency, color: "#6fcf97",
       sub: "Keep safe for bad days" },
     { label: "Investment", amount: data.invest, color: "#2c9cdb",
@@ -290,6 +320,14 @@ function drawPlanCanvas(data) {
     ctx.fillText(pctText, W - PAD - 40, y + 118);
     ctx.textAlign = "left";
     y += 182;
+  }
+
+  if (data.overspend > 0) {
+    ctx.textAlign = "center";
+    ctx.font = font(700, 30);
+    ctx.fillStyle = "#f2994a";
+    ctx.fillText("Cut expense first, then saving can start.", W / 2, H - 152);
+    ctx.textAlign = "left";
   }
 
   // Footer
@@ -346,7 +384,7 @@ function render() {
   // Recommendation for You — chat-type pattern, income alone gives
   // this answer instantly, e.g. ₹6,000 -> expense ₹3,500, saving ₹2,500,
   // emergency ₹2,000, investment ₹500.
-  const suggestion = incomeSuggestion(input);
+  const suggestion = resolvePlan(input);
   if (income <= 0) {
     $("chatUser").textContent = "Hi! Tell me my plan.";
     $("chatBot1").textContent = "Tell me your income, I will make your plan.";
@@ -363,13 +401,21 @@ function render() {
   } else {
     $("chatBot2").style.display = "";
     $("chatBot3").style.display = "";
-    $("chatUser").textContent = `My income is ${fmt(income)}.`;
-    $("chatBot1").innerHTML =
-      `Okay! From <b>${fmt(income)}</b>, keep <b>${fmt(suggestion.expense)}</b> for expense. You will save <b>${fmt(suggestion.saving)}</b>.`;
+    $("chatUser").textContent = suggestion.mode === "suggested"
+      ? `My income is ${fmt(income)}.`
+      : `My income is ${fmt(income)}, needs ${fmt(suggestion.needs)}, wants ${fmt(suggestion.wants)}.`;
+    $("chatBot1").innerHTML = suggestion.overspend > 0
+      ? `Your expense is <b>${fmt(suggestion.expense)}</b>, which is <b>${fmt(suggestion.overspend)}</b> more than your income. Saving is <b>₹0</b> right now.`
+      : suggestion.mode === "suggested"
+      ? `Okay! From <b>${fmt(income)}</b>, keep <b>${fmt(suggestion.expense)}</b> for expense. You will save <b>${fmt(suggestion.saving)}</b>.`
+      : `Okay! Your expense is <b>${fmt(suggestion.expense)}</b> (needs <b>${fmt(suggestion.needs)}</b> + wants <b>${fmt(suggestion.wants)}</b>). You will save <b>${fmt(suggestion.saving)}</b>.`;
     $("chatBot2").innerHTML =
       `From your <b>${fmt(suggestion.saving)}</b> saving, keep <b>${fmt(suggestion.emergency)}</b> for emergency fund and <b>${fmt(suggestion.invest)}</b> for investment.`;
-    $("chatBot3").innerHTML =
-      `Inside <b>${fmt(suggestion.expense)}</b> expense: needs <b>${fmt(suggestion.needs)}</b> and wants <b>${fmt(suggestion.wants)}</b>. Simple!`;
+    $("chatBot3").innerHTML = suggestion.mode === "suggested"
+      ? `Inside <b>${fmt(suggestion.expense)}</b> expense: needs <b>${fmt(suggestion.needs)}</b> and wants <b>${fmt(suggestion.wants)}</b>. Simple!`
+      : suggestion.mode === "partial"
+      ? `One amount is yours, the other is suggested. Write both needs and wants for your full plan.`
+      : `This plan is made from your own needs and wants. Download it below!`;
     $("recExpenseAmount").textContent = fmt(suggestion.expense);
     $("recExpensePercent").textContent = `${pct(suggestion.expense, income)}% of income`;
     $("recExpenseDetail").innerHTML =
@@ -380,8 +426,8 @@ function render() {
     $("recInvestPercent").textContent = `${pct(suggestion.invest, income)}% of income`;
 
     const notes = [];
-    if ((needsEntered || wantsEntered) && plan.expenses > income) {
-      notes.push(`Small note: your actual expense below is ${fmt(plan.expenses)}, which is more than your income. Try to bring it near ${fmt(suggestion.expense)}.`);
+    if (suggestion.mode === "partial") {
+      notes.push("One amount is yours, the other is suggested. Write both needs and wants to make the plan fully yours.");
     }
     $("recNote").textContent = notes.join(" ");
     if ($("downloadMsg").textContent.startsWith("Write your income")) {
@@ -532,5 +578,5 @@ if (typeof document !== "undefined") {
 
 // For Node unit tests of the pure logic (no effect in the browser).
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { incomeSuggestion, buildPlanData, fmt, pct };
+  module.exports = { incomeSuggestion, resolvePlan, buildPlanData, fmt, pct };
 }
