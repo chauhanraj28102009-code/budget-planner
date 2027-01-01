@@ -35,12 +35,12 @@
     <input type="number" id="income" min="0" step="500" value="30000">
 
     <label for="needs">Monthly Needs — rent, food, bills, travel (₹)</label>
-    <input type="range" id="needsRange" min="0" max="100000" step="500" value="12000">
-    <input type="number" id="needs" min="0" step="500" value="12000">
+    <input type="range" id="needsRange" min="0" max="100000" step="500" value="11400">
+    <input type="number" id="needs" min="0" step="500" value="11400">
 
     <label for="wants">Monthly Wants — eating out, shopping, fun (₹)</label>
-    <input type="range" id="wantsRange" min="0" max="100000" step="500" value="6000">
-    <input type="number" id="wants" min="0" step="500" value="6000">
+    <input type="range" id="wantsRange" min="0" max="100000" step="500" value="6100">
+    <input type="number" id="wants" min="0" step="500" value="6100">
 
     <label for="savings">Current Savings (₹)</label>
     <input type="number" id="savings" min="0" step="1000" value="10000">
@@ -72,25 +72,30 @@
   <section class="results" id="results">
     <div class="card recommendation-card" id="recommendation">
       <h2>⭐ Recommendation for You</h2>
-      <p class="rec-intro" id="recIntro">Enter your monthly income. We will tell you how much to spend, save for emergency, and invest.</p>
+      <div class="chat" id="recChat" aria-live="polite">
+        <p class="bubble user" id="chatUser">My income is ₹30,000.</p>
+        <p class="bubble bot" id="chatBot1">Okay! From ₹30,000, keep ₹17,500 for expense. You will save ₹12,500.</p>
+        <p class="bubble bot" id="chatBot2">From your ₹12,500 saving, keep ₹10,000 for emergency fund and ₹2,500 for investment.</p>
+        <p class="bubble bot" id="chatBot3">Inside ₹17,500 expense: needs ₹11,400 and wants ₹6,100. Simple!</p>
+      </div>
       <div class="rec-grid">
         <article class="rec-box rec-expense">
           <h3>💸 Expense</h3>
           <p class="rec-amount" id="recExpenseAmount">—</p>
-          <p class="rec-percent" id="recExpensePercent">80% of income</p>
-          <p class="rec-detail" id="recExpenseDetail">Needs 50% · Wants 30%</p>
+          <p class="rec-percent" id="recExpensePercent">58% of income</p>
+          <p class="rec-detail" id="recExpenseDetail">Needs + wants</p>
         </article>
         <article class="rec-box rec-emergency">
           <h3>🛟 Emergency Fund</h3>
           <p class="rec-amount" id="recEmergencyAmount">—</p>
-          <p class="rec-percent" id="recEmergencyPercent">10% of income</p>
-          <p class="rec-detail">Keep this safe for bad days.</p>
+          <p class="rec-percent" id="recEmergencyPercent">33% of income</p>
+          <p class="rec-detail">From saving, keep this safe for bad days.</p>
         </article>
         <article class="rec-box rec-invest">
           <h3>📈 Invest</h3>
           <p class="rec-amount" id="recInvestAmount">—</p>
-          <p class="rec-percent" id="recInvestPercent">10% of income</p>
-          <p class="rec-detail">Invest every month for your future.</p>
+          <p class="rec-percent" id="recInvestPercent">8% of income</p>
+          <p class="rec-detail">From saving, invest every month for your future.</p>
         </article>
       </div>
       <p class="rec-note" id="recNote"></p>
@@ -147,7 +152,7 @@
       <ul class="tips-list" id="tipsList"></ul>
     </div>
 
-    <p class="disclaimer">Disclaimer: This planner gives general educational information based on the 50/30/20 rule. It is not financial advice. Please do your own research or talk to a qualified financial advisor before investing. Mutual fund investments are subject to market risks.</p>
+    <p class="disclaimer">Disclaimer: This planner gives general educational information based on a simple saving plan. It is not financial advice. Please do your own research or talk to a qualified financial advisor before investing. Mutual fund investments are subject to market risks.</p>
   </section>
 </main>
 
