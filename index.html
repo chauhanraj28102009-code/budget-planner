@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Planner | Save, Spend, Emergency Fund & Invest</title>
+<meta name="description" content="A simple budget planner that suggests how much to spend, save, keep for emergency fund and invest from your monthly income.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="logo" href="#">Budget<span>Planner</span></a>
+  <nav>
+    <a href="#planner">Planner</a>
+    <a href="#results">My Plan</a>
+    <a href="#tips">Tips</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>Plan your money, <span>smartly.</span></h1>
+  <p>Enter your monthly income and expenses. This planner suggests how much you should spend, save, keep for an emergency fund, and invest — using the famous 50/30/20 rule, adjusted for your situation.</p>
+</section>
+
+<main class="layout" id="planner">
+
+  <!-- INPUTS -->
+  <section class="card inputs">
+    <h2>Your Details</h2>
+
+    <label for="income">Monthly Income (₹)</label>
+    <input type="range" id="incomeRange" min="5000" max="200000" step="1000" value="30000">
+    <input type="number" id="income" min="0" step="500" value="30000">
+
+    <label for="needs">Monthly Needs — rent, food, bills, travel (₹)</label>
+    <input type="range" id="needsRange" min="0" max="100000" step="500" value="12000">
+    <input type="number" id="needs" min="0" step="500" value="12000">
+
+    <label for="wants">Monthly Wants — eating out, shopping, fun (₹)</label>
+    <input type="range" id="wantsRange" min="0" max="100000" step="500" value="6000">
+    <input type="number" id="wants" min="0" step="500" value="6000">
+
+    <label for="savings">Current Savings (₹)</label>
+    <input type="number" id="savings" min="0" step="1000" value="10000">
+
+    <label for="emergencyMonths">Emergency Fund Target</label>
+    <select id="emergencyMonths">
+      <option value="3">3 months of expenses</option>
+      <option value="6" selected>6 months of expenses (recommended)</option>
+      <option value="9">9 months of expenses</option>
+      <option value="12">12 months of expenses</option>
+    </select>
+
+    <label>Investing Risk Level</label>
+    <div class="risk-group" id="riskGroup">
+      <button type="button" data-risk="low">Low</button>
+      <button type="button" data-risk="medium" class="active">Medium</button>
+      <button type="button" data-risk="high">High</button>
+    </div>
+
+    <label for="goal">Your Goal (optional)</label>
+    <input type="text" id="goal" placeholder="e.g. New laptop, bike, course fees">
+    <label for="goalAmount">Goal Amount (₹, optional)</label>
+    <input type="number" id="goalAmount" min="0" step="1000" placeholder="e.g. 50000">
+
+    <p class="hint">Move the sliders — your plan updates live.</p>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="results" id="results">
+    <div class="card chart-card">
+      <h2>Your Suggested Plan</h2>
+      <div class="chart-wrap">
+        <svg id="donut" viewBox="0 0 200 200" role="img" aria-label="Budget split chart"></svg>
+        <ul class="legend" id="legend"></ul>
+      </div>
+      <p class="verdict" id="verdict"></p>
+    </div>
+
+    <div class="cards-grid">
+      <article class="card result-card needs-card">
+        <h3>🧾 Expenses</h3>
+        <p class="big" id="expensesAmount">—</p>
+        <p class="sub" id="expensesDetail"></p>
+        <p class="advice" id="expensesAdvice"></p>
+      </article>
+
+      <article class="card result-card save-card">
+        <h3>🐷 Savings</h3>
+        <p class="big" id="savingsAmount">—</p>
+        <p class="sub" id="savingsDetail"></p>
+        <p class="advice" id="savingsAdvice"></p>
+      </article>
+
+      <article class="card result-card emergency-card">
+        <h3>🛟 Emergency Fund</h3>
+        <p class="big" id="emergencyAmount">—</p>
+        <p class="sub" id="emergencyDetail"></p>
+        <div class="progress"><div class="progress-bar" id="emergencyProgress"></div></div>
+        <p class="advice" id="emergencyAdvice"></p>
+      </article>
+
+      <article class="card result-card invest-card">
+        <h3>📈 Investing</h3>
+        <p class="big" id="investAmount">—</p>
+        <p class="sub" id="investDetail"></p>
+        <ul class="split-list" id="investSplit"></ul>
+        <p class="advice" id="investAdvice"></p>
+      </article>
+    </div>
+
+    <div class="card" id="goalCard" hidden>
+      <h3>🎯 Goal Plan</h3>
+      <p class="advice" id="goalAdvice"></p>
+    </div>
+
+    <div class="card" id="tips">
+      <h3>💡 Smart Tips For You</h3>
+      <ul class="tips-list" id="tipsList"></ul>
+    </div>
+
+    <p class="disclaimer">Disclaimer: This planner gives general educational information based on the 50/30/20 rule. It is not financial advice. Please do your own research or talk to a qualified financial advisor before investing. Mutual fund investments are subject to market risks.</p>
+  </section>
+</main>
+
+<footer>
+  <p>BudgetPlanner — built by Raj Chauhan</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
