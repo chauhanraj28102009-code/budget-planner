@@ -147,12 +147,22 @@ function buildRecommendation({ income, needs, wants }, plan) {
     extraStep = "Review tax planning and asset allocation once a year, or talk to a qualified financial advisor for a full plan.";
   }
 
-  const summary =
-    `With <b>${fmt(income)}</b> income, you should: spend up to <b>${fmt(plan.expenses)}</b> ` +
-    `(needs ${fmt(needs)} + wants ${fmt(wants)}), save <b>${fmt(plan.savePool)}</b> in total — ` +
-    `<b>${fmt(plan.emergencyMonthly)}/month</b> for your emergency fund and ` +
-    `<b>${fmt(plan.investMonthly)}/month</b> for investing. ` +
-    `Ideal 50/30/20 caps for your income: needs ${fmt(plan.needsTarget)}, wants ${fmt(plan.wantsTarget)}, save+invest at least ${fmt(plan.saveTarget)}.`;
+  let summary;
+  if (plan.expenses > income) {
+    // Overspending: do NOT present current expenses as a "spend up to" target.
+    summary =
+      `⚠️ <b>Your expenses (${fmt(plan.expenses)}) are ${fmt(plan.expenses - income)} more than your income (${fmt(income)}).</b> ` +
+      `First bring spending below ${fmt(income)} — cut wants first, then look at needs. ` +
+      `Until then, emergency fund and investing stay ${fmt(0)}/month because nothing is left to save. ` +
+      `Ideal for your income: needs up to ${fmt(plan.needsTarget)}, wants up to ${fmt(plan.wantsTarget)}, save+invest at least ${fmt(plan.saveTarget)}.`;
+  } else {
+    summary =
+      `With <b>${fmt(income)}</b> income, you should: spend up to <b>${fmt(plan.expenses)}</b> ` +
+      `(needs ${fmt(needs)} + wants ${fmt(wants)}), save <b>${fmt(plan.savePool)}</b> in total — ` +
+      `<b>${fmt(plan.emergencyMonthly)}/month</b> for your emergency fund and ` +
+      `<b>${fmt(plan.investMonthly)}/month</b> for investing. ` +
+      `Ideal 50/30/20 caps for your income: needs ${fmt(plan.needsTarget)}, wants ${fmt(plan.wantsTarget)}, save+invest at least ${fmt(plan.saveTarget)}.`;
+  }
 
   const steps = [bracketAdvice];
 
