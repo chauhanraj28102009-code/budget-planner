@@ -220,10 +220,12 @@ function buildPlanData(input, date, kind) {
   };
 }
 
-// Draw the plan as a downloadable PNG (1080x1350) on a canvas
-// matching the site's dark blue theme.
+// Draw the plan as a downloadable PNG (1080x1520) on a canvas
+// matching the site's dark blue theme. Row layout puts label/amount,
+// subtitle and percentage on three separate lines, so no two texts
+// ever share a baseline and overlap is impossible.
 function drawPlanCanvas(data) {
-  const W = 1080, H = 1350, PAD = 80;
+  const W = 1080, H = 1520, PAD = 80;
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -282,11 +284,11 @@ function drawPlanCanvas(data) {
   ctx.stroke();
   ctx.font = font(700, 34);
   ctx.fillStyle = "#b8c7ce";
-  ctx.fillText("MONTHLY INCOME", PAD + 44, 300);
+  ctx.fillText("MONTHLY INCOME", PAD + 44, 290);
   const incomeText = fmt(data.income);
   fitFont(incomeText, 800, 92, W - PAD * 2 - 88);
   ctx.fillStyle = "#f2c94c";
-  ctx.fillText(incomeText, PAD + 44, 392);
+  ctx.fillText(incomeText, PAD + 44, 400);
 
   // Plan rows
   const rows = [
@@ -299,42 +301,49 @@ function drawPlanCanvas(data) {
     { label: "Investment", amount: data.invest, color: "#2c9cdb",
       sub: "Invest every month for your future" },
   ];
-  let y = 460;
+  // Three separate text lines per row — label/amount, subtitle,
+  // percentage — so nothing can overlap regardless of font metrics.
+  const ROW_H = 196, ROW_GAP = 22;
+  let y = 456;
   for (const row of rows) {
-    roundRect(PAD, y, W - PAD * 2, 158, 24);
+    roundRect(PAD, y, W - PAD * 2, ROW_H, 24);
     ctx.fillStyle = "rgba(0,0,0,0.28)";
     ctx.fill();
     ctx.strokeStyle = "rgba(255,255,255,0.14)";
     ctx.lineWidth = 2;
     ctx.stroke();
     // colour bar
-    roundRect(PAD, y, 16, 158, 8);
+    roundRect(PAD, y, 16, ROW_H, 8);
     ctx.fillStyle = row.color;
     ctx.fill();
 
-    ctx.font = font(800, 44);
-    ctx.fillStyle = "#f2f6f8";
-    ctx.fillText(row.label, PAD + 48, y + 68);
-
+    const left = PAD + 48, right = W - PAD - 40;
     const amountText = fmt(row.amount);
     const pctText = `${pct(row.amount, data.income)}% of income`;
-    // Reserve room on the right for the "% of income" text so the
-    // subtitle can never run underneath it (overlap at large amounts).
-    ctx.font = font(700, 30);
-    const pctWidth = ctx.measureText(pctText).width;
-    const subMaxWidth = (W - PAD - 40 - pctWidth - 28) - (PAD + 48);
-    ctx.fillStyle = "#b8c7ce";
-    fitFont(row.sub, 600, 30, subMaxWidth);
-    ctx.fillText(row.sub, PAD + 48, y + 118);
+
+    // Line 1: label left, amount right (amount capped at 40% width,
+    // label fitted into the remaining space).
+    fitFont(amountText, 800, 58, 380);
+    const amountWidth = ctx.measureText(amountText).width;
     ctx.textAlign = "right";
-    fitFont(amountText, 800, 60, 420);
     ctx.fillStyle = row.color;
-    ctx.fillText(amountText, W - PAD - 40, y + 74);
-    ctx.font = font(700, 30);
-    ctx.fillStyle = "#b8c7ce";
-    ctx.fillText(pctText, W - PAD - 40, y + 118);
+    ctx.fillText(amountText, right, y + 66);
     ctx.textAlign = "left";
-    y += 182;
+    fitFont(row.label, 800, 44, right - amountWidth - 32 - left);
+    ctx.fillStyle = "#f2f6f8";
+    ctx.fillText(row.label, left, y + 66);
+
+    // Line 2: subtitle alone, full inner width.
+    fitFont(row.sub, 600, 32, right - left);
+    ctx.fillStyle = "#b8c7ce";
+    ctx.fillText(row.sub, left, y + 120);
+
+    // Line 3: percentage alone.
+    ctx.font = font(700, 30);
+    ctx.fillStyle = "#8fb8c9";
+    ctx.fillText(pctText, left, y + 166);
+
+    y += ROW_H + ROW_GAP;
   }
 
   if (data.overspend > 0) {

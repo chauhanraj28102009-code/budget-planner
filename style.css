@@ -161,7 +161,10 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin-bottom: 8
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
-  margin-top: 20px;
+  margin: 4px 0 20px;
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
 }
 @media (max-width: 640px) {
   .download-btns { grid-template-columns: 1fr; }
