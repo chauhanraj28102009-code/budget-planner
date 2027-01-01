@@ -12,32 +12,8 @@ const pct = (part, whole) =>
 
 let risk = "medium";
 
-// Needs/wants start as examples. Until the user edits them manually,
-// they auto-scale with income (split of the suggested expense) so a low
-// income never inherits big default expenses and false overspend warnings.
-let needsEdited = false;
-let wantsEdited = false;
-
-function autoScaleDefaults(income, needsIsEdited, wantsIsEdited) {
-  const suggestion = incomeSuggestion({ income });
-  return {
-    needs: needsIsEdited ? null : suggestion.needs,
-    wants: wantsIsEdited ? null : suggestion.wants,
-  };
-}
-
-function syncPair(rangeId, numberId, value) {
-  const range = $(rangeId), number = $(numberId);
-  number.value = value;
-  range.value = Math.min(Number(range.max), Math.max(Number(range.min), value));
-}
-
-function applyAutoScale() {
-  const income = Math.max(0, Number($("income").value) || 0);
-  const scaled = autoScaleDefaults(income, needsEdited, wantsEdited);
-  if (scaled.needs !== null) syncPair("needsRange", "needs", scaled.needs);
-  if (scaled.wants !== null) syncPair("wantsRange", "wants", scaled.wants);
-}
+// No default values: needs/wants stay empty (placeholder shows)
+// until the user writes their own.
 
 // Suggested investing split by risk level (general educational info only).
 const RISK_SPLITS = {
@@ -59,10 +35,13 @@ const RISK_SPLITS = {
 };
 
 function readInputs() {
+  const entered = (id) => $(id).value.trim() !== "";
   return {
     income: Math.max(0, Number($("income").value) || 0),
     needs: Math.max(0, Number($("needs").value) || 0),
     wants: Math.max(0, Number($("wants").value) || 0),
+    needsEntered: entered("needs"),
+    wantsEntered: entered("wants"),
     savings: Math.max(0, Number($("savings").value) || 0),
     emergencyMonths: Number($("emergencyMonths").value) || 6,
     goal: $("goal").value.trim(),
@@ -70,8 +49,13 @@ function readInputs() {
   };
 }
 
-function planBudget({ income, needs, wants, savings, emergencyMonths }) {
-  const expenses = needs + wants;
+function planBudget({ income, needs, wants, needsEntered, wantsEntered, savings, emergencyMonths }) {
+  // Empty needs/wants = not entered yet: use the suggested amounts for
+  // the detail cards/chart so nothing breaks or warns falsely.
+  const sugg0 = incomeSuggestion({ income });
+  const effNeeds = needsEntered ? needs : sugg0.needs;
+  const effWants = wantsEntered ? wants : sugg0.wants;
+  const expenses = effNeeds + effWants;
   const leftover = income - expenses;
 
   // Suggested targets from Raj's pattern (see incomeSuggestion).
@@ -106,7 +90,7 @@ function planBudget({ income, needs, wants, savings, emergencyMonths }) {
     emergencyMonthly > 0 ? Math.ceil(emergencyGap / emergencyMonthly) : 0;
 
   return {
-    expenses, leftover, needsTarget, wantsTarget, saveTarget,
+    expenses, effNeeds, effWants, leftover, needsTarget, wantsTarget, saveTarget,
     savePool, emergencyTarget, emergencyHave, emergencyGap,
     emergencyDone, emergencyMonthly, investMonthly, monthsToEmergency,
   };
@@ -169,7 +153,7 @@ function incomeSuggestion({ income }) {
 
 function render() {
   const input = readInputs();
-  const { income, needs, wants, savings, emergencyMonths, goal, goalAmount } = input;
+  const { income, needs, wants, needsEntered, wantsEntered, savings, emergencyMonths, goal, goalAmount } = input;
   const plan = planBudget(input);
   const tips = [];
 
@@ -179,7 +163,7 @@ function render() {
   const suggestion = incomeSuggestion(input);
   if (income <= 0) {
     $("chatUser").textContent = "Hi! Tell me my plan.";
-    $("chatBot1").textContent = "Enter your monthly income. I will tell you how much to spend, save for emergency, and invest.";
+    $("chatBot1").textContent = "Tell me your income, I will make your plan.";
     $("chatBot2").style.display = "none";
     $("chatBot3").style.display = "none";
     $("recExpenseAmount").textContent = "—";
@@ -207,15 +191,15 @@ function render() {
     $("recInvestPercent").textContent = `${pct(suggestion.invest, income)}% of income`;
 
     const notes = [];
-    if (plan.expenses > income) {
+    if ((needsEntered || wantsEntered) && plan.expenses > income) {
       notes.push(`Small note: your actual expense below is ${fmt(plan.expenses)}, which is more than your income. Try to bring it near ${fmt(suggestion.expense)}.`);
     }
     $("recNote").textContent = notes.join(" ");
   }
 
   drawDonut([
-    { label: "Needs", value: needs, color: "#f2994a" },
-    { label: "Wants", value: wants, color: "#bb6bd9" },
+    { label: "Needs", value: plan.effNeeds, color: "#f2994a" },
+    { label: "Wants", value: plan.effWants, color: "#bb6bd9" },
     { label: "Emergency Fund", value: plan.emergencyMonthly, color: "#27ae60" },
     { label: "Investing", value: plan.investMonthly, color: "#2c9cdb" },
   ]);
@@ -225,6 +209,8 @@ function render() {
   let verdict;
   if (income === 0) {
     verdict = "Enter your monthly income to see your plan.";
+  } else if (!needsEntered && !wantsEntered) {
+    verdict = `This plan is made from your income only. If you want, write your real needs and wants on the left — the detail below will change.`;
   } else if (plan.leftover < 0) {
     verdict = `<b>Note:</b> Your actual expenses below are ${fmt(-plan.leftover)} more than your income, so the detail cards show ₹0 saving. Follow the recommendation above, or edit needs/wants to match your real spending.`;
   } else if (saveRate >= 42) {
@@ -237,20 +223,22 @@ function render() {
   // Expenses card
   $("expensesAmount").textContent = fmt(plan.expenses) + " / month";
   $("expensesDetail").textContent =
-    `${pct(plan.expenses, income)}% of income · Needs ${fmt(needs)} (${pct(needs, income)}%) · Wants ${fmt(wants)} (${pct(wants, income)}%)`;
+    `${pct(plan.expenses, income)}% of income · Needs ${fmt(plan.effNeeds)}${needsEntered ? "" : " (suggested)"} · Wants ${fmt(plan.effWants)}${wantsEntered ? "" : " (suggested)"}`;
   const expenseNotes = [];
-  if (needs > plan.needsTarget && income > 0) {
+  if (needsEntered && needs > plan.needsTarget && income > 0) {
     expenseNotes.push(
       `Needs are above the suggested ${fmt(plan.needsTarget)}. Try to reduce rent, bills or travel by about ${fmt(needs - plan.needsTarget)} if possible.`
     );
   }
-  if (wants > plan.wantsTarget && income > 0) {
+  if (wantsEntered && wants > plan.wantsTarget && income > 0) {
     expenseNotes.push(
       `Wants are above the suggested ${fmt(plan.wantsTarget)}. Cutting about ${fmt(wants - plan.wantsTarget)} from eating out / shopping would free money for saving.`
     );
   }
   if (!expenseNotes.length && income > 0) {
-    expenseNotes.push("Your spending fits the plan above. Keep expense near the suggested amount and saving will stay strong.");
+    expenseNotes.push(needsEntered || wantsEntered
+      ? "Your spending fits the plan above. Keep expense near the suggested amount and saving will stay strong."
+      : "These are the suggested needs and wants from your income. Write your own needs and wants to see your real plan.");
   }
   $("expensesAdvice").textContent = expenseNotes.join(" ");
 
@@ -305,8 +293,8 @@ function render() {
   }
 
   // Tips
-  if (plan.leftover < 0) tips.push("Track every expense for 1 week — small daily spends usually hide the leak.");
-  if (wants > plan.wantsTarget && income > 0) tips.push("Try a 'no-spend weekend' or cook at home 2 extra days a week to cut wants.");
+  if ((needsEntered || wantsEntered) && plan.leftover < 0) tips.push("Track every expense for 1 week — small daily spends usually hide the leak.");
+  if (wantsEntered && wants > plan.wantsTarget && income > 0) tips.push("Try a 'no-spend weekend' or cook at home 2 extra days a week to cut wants.");
   if (!plan.emergencyDone) tips.push("Keep the emergency fund in a separate account so you don't spend it by mistake.");
   if (saveRate >= 42) tips.push("Saving 42% is strong. When income rises, increase investing first, lifestyle later.");
   if (plan.investMonthly > 0) tips.push("Start investing with a monthly SIP on salary day — automatic is better than 'whatever is left'.");
@@ -324,11 +312,9 @@ function linkPair(rangeId, numberId, onChange) {
     render();
   });
 }
-// Income change: auto-scale untouched needs/wants to the suggested split.
-linkPair("incomeRange", "income", applyAutoScale);
-// Manual needs/wants edits are remembered and never overwritten.
-linkPair("needsRange", "needs", () => { needsEdited = true; });
-linkPair("wantsRange", "wants", () => { wantsEdited = true; });
+linkPair("incomeRange", "income");
+linkPair("needsRange", "needs");
+linkPair("wantsRange", "wants");
 
 ["savings", "emergencyMonths", "goal", "goalAmount"].forEach((id) =>
   $(id).addEventListener("input", render)
@@ -344,5 +330,4 @@ $("riskGroup").addEventListener("click", (e) => {
   render();
 });
 
-applyAutoScale();
 render();

@@ -84,6 +84,8 @@ input[type="number"], input[type="text"], select {
   font-size: 1rem;
 }
 input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+input::placeholder { color: rgba(255,255,255,0.55); opacity: 1; }
+input:focus::placeholder { color: transparent; }
 select option { color: #111; }
 
 input[type="range"] { width: 100%; accent-color: var(--accent); margin-bottom: 8px; cursor: pointer; }
