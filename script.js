@@ -175,8 +175,8 @@ function buildPlanData(input, date) {
   };
 }
 
-// Draw the plan as a shareable PNG (1080x1350, good for WhatsApp/status)
-// on a canvas matching the site's dark blue theme.
+// Draw the plan as a downloadable PNG (1080x1350) on a canvas
+// matching the site's dark blue theme.
 function drawPlanCanvas(data) {
   const W = 1080, H = 1350, PAD = 80;
   const canvas = document.createElement("canvas");
@@ -244,13 +244,11 @@ function drawPlanCanvas(data) {
   ctx.fillText(incomeText, PAD + 44, 392);
 
   // Plan rows
-  const needsLabel = data.needsEntered ? "your need" : "suggested need";
-  const wantsLabel = data.wantsEntered ? "your want" : "suggested want";
   const rows = [
     { label: "Expense", amount: data.expense, color: "#f2994a",
-      sub: `Needs ${fmt(data.needs)} (${needsLabel})  ·  Wants ${fmt(data.wants)} (${wantsLabel})` },
+      sub: `Needs ${fmt(data.needs)}  ·  Wants ${fmt(data.wants)}` },
     { label: "Saving", amount: data.saving, color: "#f2c94c",
-      sub: "Emergency + investment, from your income" },
+      sub: "Emergency + investment" },
     { label: "Emergency Fund", amount: data.emergency, color: "#6fcf97",
       sub: "Keep safe for bad days" },
     { label: "Investment", amount: data.invest, color: "#2c9cdb",
@@ -272,14 +270,17 @@ function drawPlanCanvas(data) {
     ctx.font = font(800, 44);
     ctx.fillStyle = "#f2f6f8";
     ctx.fillText(row.label, PAD + 48, y + 68);
-    ctx.font = font(600, 30);
-    ctx.fillStyle = "#b8c7ce";
-    const sub = row.sub;
-    fitFont(sub, 600, 30, W - PAD * 2 - 96);
-    ctx.fillText(sub, PAD + 48, y + 118);
 
     const amountText = fmt(row.amount);
     const pctText = `${pct(row.amount, data.income)}% of income`;
+    // Reserve room on the right for the "% of income" text so the
+    // subtitle can never run underneath it (overlap at large amounts).
+    ctx.font = font(700, 30);
+    const pctWidth = ctx.measureText(pctText).width;
+    const subMaxWidth = (W - PAD - 40 - pctWidth - 28) - (PAD + 48);
+    ctx.fillStyle = "#b8c7ce";
+    fitFont(row.sub, 600, 30, subMaxWidth);
+    ctx.fillText(row.sub, PAD + 48, y + 118);
     ctx.textAlign = "right";
     fitFont(amountText, 800, 60, 420);
     ctx.fillStyle = row.color;
@@ -333,7 +334,7 @@ function downloadPlan() {
   } else {
     save(canvas.toDataURL("image/png"));
   }
-  msg.textContent = "Your plan image is downloading. Share it on WhatsApp or status! 🎉";
+  msg.textContent = "Your plan image is downloading. 🎉";
 }
 
 function render() {
