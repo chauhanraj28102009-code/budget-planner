@@ -151,6 +151,191 @@ function incomeSuggestion({ income }) {
   return { needs, wants, expense, saving, emergency, invest };
 }
 
+// Data for the downloadable plan image. Pure function (no DOM) so it
+// can be unit-tested in Node. Returns null when income is not entered.
+function buildPlanData(input, date) {
+  const income = Math.max(0, Number(input && input.income) || 0);
+  if (income <= 0) return null;
+  const s = incomeSuggestion({ income });
+  const needsEntered = !!(input && input.needsEntered);
+  const wantsEntered = !!(input && input.wantsEntered);
+  const d = date instanceof Date ? date : new Date();
+  return {
+    income,
+    expense: s.expense,
+    saving: s.saving,
+    emergency: s.emergency,
+    invest: s.invest,
+    needs: needsEntered ? Math.max(0, Number(input.needs) || 0) : s.needs,
+    wants: wantsEntered ? Math.max(0, Number(input.wants) || 0) : s.wants,
+    needsEntered,
+    wantsEntered,
+    dateText: d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
+    url: "chauhanraj28102009-code.github.io/budget-planner",
+  };
+}
+
+// Draw the plan as a shareable PNG (1080x1350, good for WhatsApp/status)
+// on a canvas matching the site's dark blue theme.
+function drawPlanCanvas(data) {
+  const W = 1080, H = 1350, PAD = 80;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  const font = (weight, size) => `${weight} ${size}px "Segoe UI", system-ui, sans-serif`;
+
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#0f2027");
+  bg.addColorStop(0.55, "#203a43");
+  bg.addColorStop(1, "#2c5364");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const roundRect = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+  const fitFont = (text, weight, size, maxWidth) => {
+    let s = size;
+    ctx.font = font(weight, s);
+    while (ctx.measureText(text).width > maxWidth && s > 24) {
+      s -= 4;
+      ctx.font = font(weight, s);
+    }
+    return s;
+  };
+
+  // Title
+  ctx.textBaseline = "alphabetic";
+  ctx.font = font(800, 76);
+  ctx.fillStyle = "#f2f6f8";
+  ctx.fillText("Budget", PAD, 130);
+  const budgetW = ctx.measureText("Budget").width;
+  ctx.fillStyle = "#2c9cdb";
+  ctx.fillText("Planner", PAD + budgetW + 18, 130);
+
+  ctx.font = font(600, 36);
+  ctx.fillStyle = "#b8c7ce";
+  ctx.fillText("My Monthly Money Plan", PAD, 188);
+  ctx.textAlign = "right";
+  ctx.font = font(600, 32);
+  ctx.fillText(data.dateText, W - PAD, 188);
+  ctx.textAlign = "left";
+
+  // Income card
+  roundRect(PAD, 230, W - PAD * 2, 190, 28);
+  ctx.fillStyle = "rgba(255,255,255,0.08)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(44,156,219,0.7)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.font = font(700, 34);
+  ctx.fillStyle = "#b8c7ce";
+  ctx.fillText("MONTHLY INCOME", PAD + 44, 300);
+  const incomeText = fmt(data.income);
+  fitFont(incomeText, 800, 92, W - PAD * 2 - 88);
+  ctx.fillStyle = "#f2c94c";
+  ctx.fillText(incomeText, PAD + 44, 392);
+
+  // Plan rows
+  const needsLabel = data.needsEntered ? "your need" : "suggested need";
+  const wantsLabel = data.wantsEntered ? "your want" : "suggested want";
+  const rows = [
+    { label: "Expense", amount: data.expense, color: "#f2994a",
+      sub: `Needs ${fmt(data.needs)} (${needsLabel})  ·  Wants ${fmt(data.wants)} (${wantsLabel})` },
+    { label: "Saving", amount: data.saving, color: "#f2c94c",
+      sub: "Emergency + investment, from your income" },
+    { label: "Emergency Fund", amount: data.emergency, color: "#6fcf97",
+      sub: "Keep safe for bad days" },
+    { label: "Investment", amount: data.invest, color: "#2c9cdb",
+      sub: "Invest every month for your future" },
+  ];
+  let y = 460;
+  for (const row of rows) {
+    roundRect(PAD, y, W - PAD * 2, 158, 24);
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.14)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // colour bar
+    roundRect(PAD, y, 16, 158, 8);
+    ctx.fillStyle = row.color;
+    ctx.fill();
+
+    ctx.font = font(800, 44);
+    ctx.fillStyle = "#f2f6f8";
+    ctx.fillText(row.label, PAD + 48, y + 68);
+    ctx.font = font(600, 30);
+    ctx.fillStyle = "#b8c7ce";
+    const sub = row.sub;
+    fitFont(sub, 600, 30, W - PAD * 2 - 96);
+    ctx.fillText(sub, PAD + 48, y + 118);
+
+    const amountText = fmt(row.amount);
+    const pctText = `${pct(row.amount, data.income)}% of income`;
+    ctx.textAlign = "right";
+    fitFont(amountText, 800, 60, 420);
+    ctx.fillStyle = row.color;
+    ctx.fillText(amountText, W - PAD - 40, y + 74);
+    ctx.font = font(700, 30);
+    ctx.fillStyle = "#b8c7ce";
+    ctx.fillText(pctText, W - PAD - 40, y + 118);
+    ctx.textAlign = "left";
+    y += 182;
+  }
+
+  // Footer
+  ctx.textAlign = "center";
+  ctx.font = font(700, 34);
+  ctx.fillStyle = "#f2f6f8";
+  ctx.fillText("Make your free plan:", W / 2, H - 108);
+  ctx.font = font(800, 36);
+  ctx.fillStyle = "#2c9cdb";
+  fitFont(data.url, 800, 36, W - PAD * 2);
+  ctx.fillText(data.url, W / 2, H - 58);
+  ctx.textAlign = "left";
+
+  return canvas;
+}
+
+function downloadPlan() {
+  const data = buildPlanData(readInputs());
+  const msg = $("downloadMsg");
+  if (!data) {
+    msg.textContent = "Write your income first, then download your plan. 🙂";
+    $("income").focus();
+    return;
+  }
+  msg.textContent = "";
+  const canvas = drawPlanCanvas(data);
+  const save = (href) => {
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = "my-budget-plan.png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  if (canvas.toBlob) {
+    canvas.toBlob((blob) => {
+      if (!blob) { save(canvas.toDataURL("image/png")); return; }
+      const url = URL.createObjectURL(blob);
+      save(url);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }, "image/png");
+  } else {
+    save(canvas.toDataURL("image/png"));
+  }
+  msg.textContent = "Your plan image is downloading. Share it on WhatsApp or status! 🎉";
+}
+
 function render() {
   const input = readInputs();
   const { income, needs, wants, needsEntered, wantsEntered, savings, emergencyMonths, goal, goalAmount } = input;
@@ -198,6 +383,9 @@ function render() {
       notes.push(`Small note: your actual expense below is ${fmt(plan.expenses)}, which is more than your income. Try to bring it near ${fmt(suggestion.expense)}.`);
     }
     $("recNote").textContent = notes.join(" ");
+    if ($("downloadMsg").textContent.startsWith("Write your income")) {
+      $("downloadMsg").textContent = "";
+    }
   }
 
   drawDonut([
@@ -317,22 +505,31 @@ function linkPair(rangeId, numberId, onChange) {
     render();
   });
 }
-linkPair("incomeRange", "income");
-linkPair("needsRange", "needs");
-linkPair("wantsRange", "wants");
+if (typeof document !== "undefined") {
+  linkPair("incomeRange", "income");
+  linkPair("needsRange", "needs");
+  linkPair("wantsRange", "wants");
 
-["savings", "emergencyMonths", "goal", "goalAmount"].forEach((id) =>
-  $(id).addEventListener("input", render)
-);
-
-$("riskGroup").addEventListener("click", (e) => {
-  const btn = e.target.closest("button[data-risk]");
-  if (!btn) return;
-  risk = btn.dataset.risk;
-  document.querySelectorAll("#riskGroup button").forEach((b) =>
-    b.classList.toggle("active", b === btn)
+  ["savings", "emergencyMonths", "goal", "goalAmount"].forEach((id) =>
+    $(id).addEventListener("input", render)
   );
-  render();
-});
 
-render();
+  $("riskGroup").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-risk]");
+    if (!btn) return;
+    risk = btn.dataset.risk;
+    document.querySelectorAll("#riskGroup button").forEach((b) =>
+      b.classList.toggle("active", b === btn)
+    );
+    render();
+  });
+
+  $("downloadPlanBtn").addEventListener("click", downloadPlan);
+
+  render();
+}
+
+// For Node unit tests of the pure logic (no effect in the browser).
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { incomeSuggestion, buildPlanData, fmt, pct };
+}
