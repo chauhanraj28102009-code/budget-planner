@@ -11,6 +11,32 @@ const pct = (part, whole) =>
 
 let risk = "medium";
 
+// Needs/wants start as examples. Until the user edits them manually,
+// they auto-scale with income (50% / 30%) so a low income never inherits
+// the ₹18,000 default expenses and triggers false overspend warnings.
+let needsEdited = false;
+let wantsEdited = false;
+
+function autoScaleDefaults(income, needsIsEdited, wantsIsEdited) {
+  return {
+    needs: needsIsEdited ? null : Math.round(income * 0.5),
+    wants: wantsIsEdited ? null : Math.round(income * 0.3),
+  };
+}
+
+function syncPair(rangeId, numberId, value) {
+  const range = $(rangeId), number = $(numberId);
+  number.value = value;
+  range.value = Math.min(Number(range.max), Math.max(Number(range.min), value));
+}
+
+function applyAutoScale() {
+  const income = Math.max(0, Number($("income").value) || 0);
+  const scaled = autoScaleDefaults(income, needsEdited, wantsEdited);
+  if (scaled.needs !== null) syncPair("needsRange", "needs", scaled.needs);
+  if (scaled.wants !== null) syncPair("wantsRange", "wants", scaled.wants);
+}
+
 // Suggested investing split by risk level (general educational info only).
 const RISK_SPLITS = {
   low: [
@@ -178,7 +204,7 @@ function render() {
   if (income === 0) {
     verdict = "Enter your monthly income to see your plan.";
   } else if (plan.leftover < 0) {
-    verdict = `<b>Warning:</b> You spend ${fmt(-plan.leftover)} more than you earn. Cut wants first, then look at needs — saving is impossible until expenses come below income.`;
+    verdict = `<b>Note:</b> Your actual expenses below are ${fmt(-plan.leftover)} more than your income, so the detail cards show ₹0 saving. Follow the recommendation above, or edit needs/wants to match your real spending.`;
   } else if (saveRate >= 20) {
     verdict = `<b>Great job!</b> You can save + invest ${saveRate}% of your income — that meets or beats the 20% target of the 50/30/20 rule.`;
   } else {
@@ -267,17 +293,20 @@ function render() {
 }
 
 // Link sliders <-> number inputs, live update on any change.
-function linkPair(rangeId, numberId) {
+function linkPair(rangeId, numberId, onChange) {
   const range = $(rangeId), number = $(numberId);
-  range.addEventListener("input", () => { number.value = range.value; render(); });
+  range.addEventListener("input", () => { number.value = range.value; if (onChange) onChange(); render(); });
   number.addEventListener("input", () => {
     range.value = Math.min(Number(range.max), Math.max(Number(range.min), Number(number.value) || 0));
+    if (onChange) onChange();
     render();
   });
 }
-linkPair("incomeRange", "income");
-linkPair("needsRange", "needs");
-linkPair("wantsRange", "wants");
+// Income change: auto-scale untouched needs/wants to 50%/30% of income.
+linkPair("incomeRange", "income", applyAutoScale);
+// Manual needs/wants edits are remembered and never overwritten.
+linkPair("needsRange", "needs", () => { needsEdited = true; });
+linkPair("wantsRange", "wants", () => { wantsEdited = true; });
 
 ["savings", "emergencyMonths", "goal", "goalAmount"].forEach((id) =>
   $(id).addEventListener("input", render)
