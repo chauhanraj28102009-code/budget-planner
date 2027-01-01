@@ -21,7 +21,7 @@
 
 <section class="hero">
   <h1>Plan your money, <span>smartly.</span></h1>
-  <p>Enter your monthly income and expenses. This planner suggests how much you should spend, save, keep for an emergency fund, and invest — using the famous 50/30/20 rule, adjusted for your situation.</p>
+  <p>Just enter your monthly income. This planner will tell you how much to spend, how much to keep for emergency, and how much to invest.</p>
 </section>
 
 <main class="layout" id="planner">
@@ -72,9 +72,28 @@
   <section class="results" id="results">
     <div class="card recommendation-card" id="recommendation">
       <h2>⭐ Recommendation for You</h2>
-      <p class="rec-bracket" id="recBracket"></p>
-      <p class="rec-summary" id="recSummary">Enter your monthly income and your personal recommendation will appear here.</p>
-      <ul class="rec-steps" id="recSteps"></ul>
+      <p class="rec-intro" id="recIntro">Enter your monthly income. We will tell you how much to spend, save for emergency, and invest.</p>
+      <div class="rec-grid">
+        <article class="rec-box rec-expense">
+          <h3>💸 Expense</h3>
+          <p class="rec-amount" id="recExpenseAmount">—</p>
+          <p class="rec-percent" id="recExpensePercent">80% of income</p>
+          <p class="rec-detail" id="recExpenseDetail">Needs 50% · Wants 30%</p>
+        </article>
+        <article class="rec-box rec-emergency">
+          <h3>🛟 Emergency Fund</h3>
+          <p class="rec-amount" id="recEmergencyAmount">—</p>
+          <p class="rec-percent" id="recEmergencyPercent">10% of income</p>
+          <p class="rec-detail">Keep this safe for bad days.</p>
+        </article>
+        <article class="rec-box rec-invest">
+          <h3>📈 Invest</h3>
+          <p class="rec-amount" id="recInvestAmount">—</p>
+          <p class="rec-percent" id="recInvestPercent">10% of income</p>
+          <p class="rec-detail">Invest every month for your future.</p>
+        </article>
+      </div>
+      <p class="rec-note" id="recNote"></p>
     </div>
 
     <div class="card chart-card">

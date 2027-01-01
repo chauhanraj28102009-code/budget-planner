@@ -112,25 +112,29 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin-bottom: 8
   box-shadow: 0 8px 30px rgba(44, 156, 219, 0.18);
 }
 .recommendation-card h2 { margin-bottom: 8px; }
-.rec-bracket { color: var(--accent); font-weight: 700; margin-bottom: 10px; }
-.rec-summary {
-  line-height: 1.65;
-  background: rgba(0, 0, 0, 0.22);
+.rec-intro { color: var(--muted); line-height: 1.55; margin-bottom: 18px; }
+.rec-intro b { color: var(--text); }
+.rec-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.rec-box {
+  background: rgba(0, 0, 0, 0.24);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 16px;
-  margin-bottom: 14px;
+  border-radius: 14px;
+  padding: 20px 16px;
+  text-align: center;
 }
-.rec-summary b { color: #fff; }
-.rec-steps { list-style: none; display: flex; flex-direction: column; gap: 10px; line-height: 1.55; }
-.rec-steps li { padding-left: 26px; position: relative; }
-.rec-steps li::before {
-  content: "➜";
-  color: var(--accent);
-  font-weight: 700;
-  position: absolute;
-  left: 0;
-}
+.rec-box h3 { font-size: 1.05rem; margin-bottom: 12px; }
+.rec-amount { font-size: clamp(1.55rem, 3vw, 2.15rem); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.rec-expense .rec-amount { color: var(--needs); }
+.rec-emergency .rec-amount { color: #6fcf97; }
+.rec-invest .rec-amount { color: var(--accent); }
+.rec-percent { font-weight: 700; margin: 8px 0; }
+.rec-detail { color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+.rec-note { color: var(--muted); font-size: 0.92rem; line-height: 1.55; margin-top: 16px; }
+.rec-note:empty { display: none; }
 
 .chart-card h2 { margin-bottom: 16px; }
 .chart-wrap { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
@@ -200,5 +204,6 @@ footer { text-align: center; padding: 28px 8%; color: var(--muted); border-top: 
   .layout { grid-template-columns: 1fr; }
   .inputs { position: static; }
   .chart-wrap { justify-content: center; }
+  .rec-grid { grid-template-columns: 1fr; }
   .nav nav a { margin-left: 16px; }
 }

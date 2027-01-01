@@ -117,82 +117,19 @@ function drawDonut(parts) {
     .join("");
 }
 
-// Personalised recommendation shown as soon as the user enters income.
-// Uses the same plan numbers as the cards/chart so everything matches.
-function buildRecommendation({ income, needs, wants }, plan) {
-  if (income <= 0) {
-    return {
-      bracket: "",
-      summary: "Enter your monthly income and your personal recommendation will appear here.",
-      steps: [],
-    };
-  }
-
-  let bracket, bracketAdvice, extraStep;
-  if (income < 20000) {
-    bracket = "🌱 Starting income plan (under ₹20,000/month)";
-    bracketAdvice = "Focus first on a small emergency fund — even ₹500–₹1,000 a month in an RD builds the habit. Avoid loans and EMI as much as possible; interest eats a small income fast.";
-    extraStep = "Grow income side by side: one new skill or side work can change this plan more than any cut.";
-  } else if (income < 50000) {
-    bracket = "🚀 Building income plan (₹20,000–₹50,000/month)";
-    bracketAdvice = "Follow the 50/30/20 rule, build a 3–6 month emergency fund, and start a small monthly SIP — starting early matters more than starting big.";
-    extraStep = "When income increases, raise your SIP first and lifestyle later — that one habit builds wealth.";
-  } else if (income < 100000) {
-    bracket = "📈 Growing income plan (₹50,000–₹1,00,000/month)";
-    bracketAdvice = "You can aim to save/invest more than 20%. After the emergency fund, increase investing and learn tax-saving basics like ELSS and PPF (general info — check what fits you).";
-    extraStep = "Set separate goals (home, travel, education) with their own monthly amounts instead of one mixed saving.";
-  } else {
-    bracket = "🏆 High income plan (above ₹1,00,000/month)";
-    bracketAdvice = "Diversify your investing across equity, debt and safe options, plan big goals early, and check basics like term insurance and health insurance so one emergency does not break the plan.";
-    extraStep = "Review tax planning and asset allocation once a year, or talk to a qualified financial advisor for a full plan.";
-  }
-
-  let summary;
-  if (plan.expenses > income) {
-    // Overspending: do NOT present current expenses as a "spend up to" target.
-    summary =
-      `⚠️ <b>Your expenses (${fmt(plan.expenses)}) are ${fmt(plan.expenses - income)} more than your income (${fmt(income)}).</b> ` +
-      `First bring spending below ${fmt(income)} — cut wants first, then look at needs. ` +
-      `Until then, emergency fund and investing stay ${fmt(0)}/month because nothing is left to save. ` +
-      `Ideal for your income: needs up to ${fmt(plan.needsTarget)}, wants up to ${fmt(plan.wantsTarget)}, save+invest at least ${fmt(plan.saveTarget)}.`;
-  } else {
-    summary =
-      `With <b>${fmt(income)}</b> income, you should: spend up to <b>${fmt(plan.expenses)}</b> ` +
-      `(needs ${fmt(needs)} + wants ${fmt(wants)}), save <b>${fmt(plan.savePool)}</b> in total — ` +
-      `<b>${fmt(plan.emergencyMonthly)}/month</b> for your emergency fund and ` +
-      `<b>${fmt(plan.investMonthly)}/month</b> for investing. ` +
-      `Ideal 50/30/20 caps for your income: needs ${fmt(plan.needsTarget)}, wants ${fmt(plan.wantsTarget)}, save+invest at least ${fmt(plan.saveTarget)}.`;
-  }
-
-  const steps = [bracketAdvice];
-
-  if (plan.leftover < 0) {
-    steps.push(`You are spending ${fmt(-plan.leftover)} more than you earn. Cut wants first until expenses come below ${fmt(income)} — saving starts only after that.`);
-  } else if (needs > plan.needsTarget) {
-    steps.push(`Needs are ${pct(needs, income)}% of income (guide: 50%). Reducing rent, bills or travel by about ${fmt(needs - plan.needsTarget)} would free real saving money.`);
-  } else if (wants > plan.wantsTarget) {
-    steps.push(`Wants are ${pct(wants, income)}% of income (guide: 30%). Cutting about ${fmt(wants - plan.wantsTarget)} from fun/shopping can go straight to saving.`);
-  } else {
-    steps.push(`Your spending fits the 50/30/20 guide — keep needs under ${fmt(plan.needsTarget)} and wants under ${fmt(plan.wantsTarget)}.`);
-  }
-
-  if (plan.emergencyDone) {
-    steps.push("Emergency fund is ready ✅ — keep it in a savings account or liquid fund, and put your full saving amount into investing.");
-  } else if (plan.emergencyMonthly > 0) {
-    steps.push(`Keep ${fmt(plan.emergencyMonthly)}/month in a separate account for emergencies — target ${fmt(plan.emergencyTarget)} reached in about ${plan.monthsToEmergency} month${plan.monthsToEmergency === 1 ? "" : "s"}.`);
-  } else {
-    steps.push("Start the emergency fund with even a small fixed amount every month — first goal is 1 month of expenses.");
-  }
-
-  if (plan.investMonthly > 0) {
-    const top = RISK_SPLITS[risk][0];
-    steps.push(`Invest ${fmt(plan.investMonthly)}/month (${risk} risk) — biggest part ${fmt((plan.investMonthly * top[1]) / 100)} in ${top[0]}. Set it automatic on salary day.`);
-  } else {
-    steps.push("Nothing is left for investing yet — free up even ₹500/month by cutting wants and start a small SIP/RD.");
-  }
-
-  steps.push(extraStep);
-  return { bracket, summary, steps: steps.slice(0, 5) };
+// Income-first recommendation: income alone gives the main answer.
+// 50/30/20 rule: 50% needs + 30% wants = 80% expense,
+// 10% emergency fund + 10% investing.
+function incomeSuggestion({ income }) {
+  const needs = income * 0.5;
+  const wants = income * 0.3;
+  return {
+    needs,
+    wants,
+    expense: needs + wants,
+    emergency: income * 0.1,
+    invest: income * 0.1,
+  };
 }
 
 function render() {
@@ -201,11 +138,32 @@ function render() {
   const plan = planBudget(input);
   const tips = [];
 
-  // Recommendation for You — updates live with income and other inputs.
-  const rec = buildRecommendation(input, plan);
-  $("recBracket").textContent = rec.bracket;
-  $("recSummary").innerHTML = rec.summary;
-  $("recSteps").innerHTML = rec.steps.map((s) => `<li>${s}</li>`).join("");
+  // Recommendation for You — income alone gives this answer instantly.
+  const suggestion = incomeSuggestion(input);
+  if (income <= 0) {
+    $("recIntro").textContent = "Enter your monthly income. We will tell you how much to spend, save for emergency, and invest.";
+    $("recExpenseAmount").textContent = "—";
+    $("recEmergencyAmount").textContent = "—";
+    $("recInvestAmount").textContent = "—";
+    $("recExpenseDetail").textContent = "Needs 50% · Wants 30%";
+    $("recNote").textContent = "";
+  } else {
+    $("recIntro").innerHTML = `Your income is <b>${fmt(income)}/month</b>. You should do this:`;
+    $("recExpenseAmount").textContent = fmt(suggestion.expense);
+    $("recExpensePercent").textContent = "80% of income";
+    $("recExpenseDetail").innerHTML =
+      `Needs (50%): <b>${fmt(suggestion.needs)}</b><br>Wants (30%): <b>${fmt(suggestion.wants)}</b>`;
+    $("recEmergencyAmount").textContent = fmt(suggestion.emergency);
+    $("recEmergencyPercent").textContent = "10% of income";
+    $("recInvestAmount").textContent = fmt(suggestion.invest);
+    $("recInvestPercent").textContent = "10% of income";
+
+    const notes = [];
+    if (plan.expenses > income) {
+      notes.push(`Small note: your actual expense below is ${fmt(plan.expenses)}, which is more than your income. Try to bring it near ${fmt(suggestion.expense)}.`);
+    }
+    $("recNote").textContent = notes.join(" ");
+  }
 
   drawDonut([
     { label: "Needs", value: needs, color: "#f2994a" },
